@@ -14,13 +14,13 @@ def _non_negative_number(value, field, integer=False):
 def validate_trial(trial, line_number=None):
     prefix = f"line {line_number}: " if line_number is not None else ""
     if type(trial) is not dict:
-        raise ValueError(prefix + "cada registro must be um objeto JSON")
+        raise ValueError(prefix + "each record must be a JSON object")
     for field in ("task_id", "language", "format", "model", "attempts"):
         if field not in trial:
             raise ValueError(prefix + f"missing required field: {field}")
     for field in ("task_id", "language", "format", "model"):
         if type(trial[field]) is not str or not trial[field].strip():
-            raise ValueError(prefix + f"{field} must be texto não vazio")
+            raise ValueError(prefix + f"{field} must be a non-empty string")
     attempts = trial["attempts"]
     if type(attempts) is not list or not attempts:
         raise ValueError(prefix + "attempts must contain at least one attempt")
