@@ -1,4 +1,4 @@
-"""Aggregates LLM benchmark results without relying on paid APIs or services."""
+"""Aggregates paired LLM benchmark trials using only the Python standard library."""
 import argparse
 import json
 from collections import defaultdict
@@ -15,12 +15,13 @@ def validate_trial(trial, line_number=None):
     prefix = f"line {line_number}: " if line_number is not None else ""
     if type(trial) is not dict:
         raise ValueError(prefix + "each record must be a JSON object")
-    for field in ("task_id", "language", "format", "model", "attempts"):
+    for field in ("task_id", "repetition_id", "language", "format", "model", "attempts"):
         if field not in trial:
             raise ValueError(prefix + f"missing required field: {field}")
     for field in ("task_id", "language", "format", "model"):
         if type(trial[field]) is not str or not trial[field].strip():
             raise ValueError(prefix + f"{field} must be a non-empty string")
+    _non_negative_number(trial["repetition_id"], "repetition_id", integer=True)
     attempts = trial["attempts"]
     if type(attempts) is not list or not attempts:
         raise ValueError(prefix + "attempts must contain at least one attempt")
@@ -37,6 +38,7 @@ def validate_trial(trial, line_number=None):
         normalized.append(item)
     return {
         "task_id": trial["task_id"],
+        "repetition_id": trial["repetition_id"],
         "language": trial["language"],
         "format": trial["format"],
         "model": trial["model"],
@@ -50,13 +52,17 @@ def score_trials(trials, require_paired=True):
         item = validate_trial(trial)
         groups[(item["language"], item["format"], item["model"])].append(item)
 
+    pair_sets = {}
+    for group_key, group in groups.items():
+        pair_ids = [(item["task_id"], item["repetition_id"]) for item in group]
+        if len(pair_ids) != len(set(pair_ids)):
+            raise ValueError(f"duplicate task/repetition pair in group: {group_key}")
+        pair_sets[group_key] = set(pair_ids)
+
     if require_paired and len(groups) > 1:
-        task_counts = [
-            {task_id: sum(t["task_id"] == task_id for t in group) for task_id in {t["task_id"] for t in group}}
-            for group in groups.values()
-        ]
-        if any(counts != task_counts[0] for counts in task_counts[1:]):
-            raise ValueError("unpaired comparison: all groups must contain the same tasks and repetitions")
+        expected_pairs = next(iter(pair_sets.values()))
+        if any(pairs != expected_pairs for pairs in list(pair_sets.values())[1:]):
+            raise ValueError("unpaired comparison: every group must contain the same task_id/repetition_id pairs")
 
     results = []
     for (language, format_name, model), group in sorted(groups.items()):
@@ -81,6 +87,7 @@ def score_trials(trials, require_paired=True):
             "format": format_name,
             "model": model,
             "trials": count,
+            "paired_task_repetitions": len(pair_sets[(language, format_name, model)]),
             "success_at_1": sum(t["attempts"][0]["success"] for t in group) / count,
             "success_any": len(successful) / count,
             "avg_tokens_to_success": sum(token_to_success) / len(token_to_success) if token_to_success else None,
