@@ -1,4 +1,4 @@
-"""Validador estático da IR 0.1. Devolve o primeiro erro encontrado."""
+"""Static validator for IR 0.1. Returns the first error found."""
 import json
 import re
 import sys
@@ -16,40 +16,40 @@ class Invalid(Exception):
 
 def keys(obj, path, expected):
     if type(obj) is not dict:
-        raise Invalid("E004", path, "esperado um objeto", "use {...}")
+        raise Invalid("E004", path, "expected an object", "use {...}")
     prefix = path + "." if path else ""
     for k in expected:
         if k not in obj:
-            raise Invalid("E001", prefix + k, "chave obrigatória ausente", f"adicione '{k}'")
+            raise Invalid("E001", prefix + k, "required key is missing", f"add '{k}'")
     for k in obj:
         if k not in expected:
-            raise Invalid("E001", prefix + k, "chave desconhecida",
-                          "use apenas: " + ", ".join(expected))
+            raise Invalid("E001", prefix + k, "unknown key",
+                          "use only: " + ", ".join(expected))
 
 
 def name(value, path):
     if type(value) is not str or not NAME.fullmatch(value):
-        raise Invalid("E004", path, "nome inválido",
-                      "use texto com a-z, 0-9 e _, sem começar por número, até 32 caracteres")
+        raise Invalid("E004", path, "invalid name",
+                      "use 1–32 characters: a-z, 0-9, and _, starting with a letter or _")
     return value
 
 
 def defined(value, path, names):
     name(value, path)
     if value not in names:
-        raise Invalid("E002", path, "variável não definida",
-                      f"declare '{value}' com 'let' antes de usar")
+        raise Invalid("E002", path, "undefined variable",
+                      f"define '{value}' com 'let' antes de usar")
 
 
 def operation(obj, path, allowed):
     if type(obj) is not dict:
-        raise Invalid("E004", path, "esperado um objeto", "use {\"op\": ...}")
+        raise Invalid("E004", path, "expected an object", "use {\"op\": ...}")
     if "op" not in obj:
-        raise Invalid("E001", path + ".op", "chave obrigatória ausente", "adicione 'op'")
+        raise Invalid("E001", path + ".op", "required key is missing", "add 'op'")
     op = obj["op"]
     if type(op) is not str or op not in allowed:
-        raise Invalid("E003", path + ".op", "op desconhecida ou fora de lugar",
-                      "aqui use: " + ", ".join(allowed))
+        raise Invalid("E003", path + ".op", "unknown or misplaced operation",
+                      "use one of: " + ", ".join(allowed))
     return op
 
 
@@ -59,8 +59,8 @@ def value_of(obj, path, names):
         keys(obj, path, ("op", "value"))
         v = obj["value"]
         if type(v) is not int or not -2**63 <= v < 2**63:
-            raise Invalid("E004", path + ".value", "tipo errado",
-                          "use um inteiro de 64 bits, sem aspas e sem ponto")
+            raise Invalid("E004", path + ".value", "invalid type",
+                          "use a signed 64-bit integer without quotes or a decimal point")
         return
     keys(obj, path, ("op", "args"))
     pair(obj, path, names)
@@ -69,8 +69,8 @@ def value_of(obj, path, names):
 def pair(obj, path, names):
     args = obj["args"]
     if type(args) is not list or len(args) != 2:
-        raise Invalid("E004", path + ".args", "quantidade ou tipo de argumentos errado",
-                      f"'{obj['op']}' recebe uma lista com 2 nomes de variáveis")
+        raise Invalid("E004", path + ".args", "invalid argument count or type",
+                      f"'{obj['op']}' expects a list of two variable names")
     for i, arg in enumerate(args):
         defined(arg, f"{path}.args[{i}]", names)
 
@@ -78,10 +78,10 @@ def pair(obj, path, names):
 def check(data):
     keys(data, "", ("ir_version", "ops"))
     if data["ir_version"] != "0.1":
-        raise Invalid("E005", "ir_version", "versão não suportada", "use \"0.1\"")
+        raise Invalid("E005", "ir_version", "unsupported version", "use \"0.1\"")
     ops = data["ops"]
     if type(ops) is not list or not 1 <= len(ops) <= MAX_OPS:
-        raise Invalid("E004", "ops", "esperada uma lista", f"envie de 1 a {MAX_OPS} instruções")
+        raise Invalid("E004", "ops", "expected a list", f"provide 1 to {MAX_OPS} instruções")
 
     every = {item["name"] for item in ops
              if type(item) is dict and item.get("op") == "let" and type(item.get("name")) is str}
@@ -102,10 +102,10 @@ def check(data):
             pair(item, path, every)
             target = item["target"]
             if type(target) is not int or not 0 <= target < len(ops):
-                raise Invalid("E009", path + ".target", "destino de salto não existe",
+                raise Invalid("E009", path + ".target", "jump target does not exist",
                               f"use um índice inteiro de 0 a {len(ops) - 1}")
     if ops[-1]["op"] != "ret":
-        raise Invalid("E007", "ops", "falta 'ret' no fim", "o último item deve ser 'ret'")
+        raise Invalid("E007", "ops", "missing final 'ret'", "the final item must be 'ret'")
 
     check_flow(ops)
 
@@ -131,7 +131,7 @@ def check_flow(ops):
     for i, item in enumerate(ops):
         path = f"ops[{i}]"
         if before[i] is None:
-            raise Invalid("E010", path, "instrução inalcançável", "remova ou salte até ela")
+            raise Invalid("E010", path, "unreachable instruction", "remove it or add a jump to it")
         if item["op"] == "ret":
             defined(item["name"], path + ".name", before[i])
         elif item["op"] == "if_gt":
@@ -151,20 +151,20 @@ def validate_ir(data):
 def no_duplicates(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError("chave repetida")
+        raise ValueError("duplicate key")
     return result
 
 
 def load(path):
-    """Lê o arquivo. Devolve (dados, None) ou (None, erro)."""
+    """Read the file. Return (data, None) or (None, error)."""
     with open(path, "rb") as file:
         raw = file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
-        return None, Invalid("E008", "", "arquivo grande demais", "limite de 1 MiB").result
+        return None, Invalid("E008", "", "file is too large", "limite de 1 MiB").result
     try:
         return json.loads(raw.decode("utf-8-sig"), object_pairs_hook=no_duplicates), None
     except (ValueError, RecursionError) as error:
-        return None, Invalid("E008", "", f"JSON inválido: {error}", "envie um único JSON válido").result
+        return None, Invalid("E008", "", f"invalid JSON: {error}", "provide one valid JSON value").result
 
 
 def load_and_validate(path):
