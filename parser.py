@@ -4,6 +4,7 @@ import re
 from validate import MAX_BYTES, MAX_OPS, validate_ir
 
 NAME = r"[a-z_][a-z0-9_]{0,31}"
+INPUT = re.compile(rf"input\s+({NAME})")
 LET_CONST = re.compile(rf"let\s+({NAME})\s*=\s*(-?(?:0|[1-9][0-9]*))")
 LET_MATH = re.compile(rf"let\s+({NAME})\s*=\s*({NAME})\s*([+*\-])\s*({NAME})")
 RET = re.compile(rf"return\s+({NAME})")
@@ -34,6 +35,13 @@ def parse_text(source):
         if not text or text.startswith("#"):
             continue
         column = len(raw) - len(raw.lstrip()) + 1
+
+        match = INPUT.fullmatch(text)
+        if match:
+            ops.append({"op": "input", "name": match.group(1)})
+            if len(ops) > MAX_OPS:
+                return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instructions")
+            continue
 
         match = LABEL.fullmatch(text)
         if match:
@@ -72,7 +80,7 @@ def parse_text(source):
                     else:
                         return None, _error(
                             "P001", line_number, column, "unrecognized syntax",
-                            "use let, if a > b goto label, label:, or return name",
+                            "use input name, let, if a > b goto label, label:, or return name",
                         )
 
         if len(ops) > MAX_OPS:
