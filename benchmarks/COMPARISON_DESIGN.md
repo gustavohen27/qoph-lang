@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines fair comparison tracks for Qoph. It separates general program synthesis, structured-output generation, LLM workflow programming, and runtime performance. Unlike tools must not be treated as interchangeable.
+This document defines fair comparison tracks for Qoph. It separates general program synthesis, structured-output generation, LLM workflow programming, and systems-language/runtime evaluation. Unlike tools must not be treated as interchangeable.
 
 ## 1. Comparison tracks
 
@@ -15,10 +15,11 @@ Initial candidates:
 - Qoph text frontend.
 - Qoph canonical IR/JSON frontend.
 - A deliberately restricted Python subset, with a fixed evaluator.
+- Blood, the native systems programming language, for tasks in its supported common subset.
 
-This is the primary track for the current Qoph implementation. All candidates must solve the same task semantics, under the same model, prompt budget, decoding settings, attempt policy, and evaluator.
+This is the primary track for measuring first-attempt generation quality. Every candidate must solve the same task semantics under the same model, prompt budget, decoding settings, attempt policy, and evaluator. Language-specific syntax and toolchain instructions are the only intended prompt differences.
 
-LMQL may be included only for tasks expressible as ordinary deterministic programs in its supported execution model. Its LLM-query capabilities must not be counted as equivalent runtime features in this track.
+Blood is a conventional general-purpose systems language, not an LLM-specific DSL. Its inclusion tests whether Qoph's representation and constraints help LLMs produce correct programs compared with a modern compiled language. Do not conflate language expressiveness with compiler/runtime performance.
 
 ### Track B — Structured-output generation
 
@@ -39,6 +40,14 @@ The task involves composing model calls, prompts, constraints, control flow, or 
 
 Relevant systems include LMQL, Guidance, DSPy, and SGLang. This is not yet a direct comparison for Qoph: the current Qoph contract has no native model-call, prompt, or orchestration operations. Do not publish Track C rankings until Qoph has an explicitly scoped equivalent capability set.
 
+### Track D — Compiler and runtime engineering
+
+This track compares compiler/build latency, runtime speed, binary size, memory use, and incremental feedback on equivalent workloads.
+
+Blood is particularly relevant here because it is a native-code and WebAssembly systems language with incremental checking/testing, typed effects, ownership checking, and built-in property-based testing and shrinking. These capabilities are not presently Qoph features. Report them as Blood toolchain capabilities, not as evidence that its generated programs are inherently better or worse.
+
+For this track, compare equivalent algorithms and data structures, use the same hardware and compiler optimization intent, validate identical outputs/checksums, and report warm-up, repetitions, medians/dispersion, compiler versions, and build flags. Keep LLM generation cost separate from compile/runtime cost.
+
 ## 2. Initial baseline set
 
 | Candidate | Track | Role |
@@ -46,6 +55,7 @@ Relevant systems include LMQL, Guidance, DSPy, and SGLang. This is not yet a dir
 | Qoph text | A | Native textual syntax |
 | Qoph IR/JSON | A and B | Canonical structured frontend |
 | Restricted Python | A | Familiar general-purpose baseline |
+| Blood | A and D | Native systems-language baseline |
 | Qoph IR + Outlines | B | Schema-constrained generation |
 | Qoph IR + SGLang | B | Grammar/schema-constrained generation |
 
@@ -55,7 +65,7 @@ LMQL and Guidance belong in Track C after workflow tasks are defined. DSPy is a 
 
 Every task defines a stable ID/version, language-neutral instruction, expected result or error, required capabilities, deterministic evaluator, and common-subset status.
 
-The current ten-task dataset is a smoke-test seed, balanced across arithmetic, branching, loops, and signed 64-bit overflow. Expand it before statistical claims. Invalid-program diagnosis and repair should be a separate track from first-attempt synthesis.
+The current ten-task dataset is a smoke-test seed, balanced across arithmetic, branching, loops, and signed 64-bit overflow. Blood tasks must be mapped to a clearly declared common subset: integer widths, overflow behavior, branch/loop semantics, and I/O must be specified explicitly. If a behavior differs, either normalize it in the task contract or exclude that task from the paired comparison. Expand the dataset before statistical claims. Invalid-program diagnosis and repair should be a separate track from first-attempt synthesis.
 
 Do not require a feature from a candidate that does not support it. Mark unsupported tasks as out-of-scope for that candidate or compare only on the declared common subset; never silently count unsupported capability as a model failure.
 
@@ -65,19 +75,21 @@ Hold constant exact model/provider version, system and task instructions (changi
 
 Preserve raw prompts, raw completions, parsed programs, diagnostics, usage metadata, and evaluator outputs. Never infer token usage from character counts.
 
+For Blood, pin the exact release/compiler commit and toolchain. Blood is currently described by its project as early pre-alpha and subject to breaking changes before 1.0; record this maturity status and do not treat a moving development branch as a stable baseline.
+
 ## 5. Required metrics
 
 Generation: success@1, success within retry budget, attempts to first success, provider-reported input/output tokens to success, total tokens, cost, and model latency.
 
-Execution: parse/validation acceptance, semantic correctness, runtime latency, and deterministic error-code agreement. Report denominators and confidence intervals where sample sizes permit. Do not collapse metrics into a single score without preregistered weights.
+Execution/build: parse/type-check acceptance, semantic correctness, compile/build latency, runtime latency, peak memory, binary size, and deterministic error agreement where semantics align. Report denominators and confidence intervals where sample sizes permit. Do not collapse metrics into a single score without preregistered weights.
 
 ## 6. Adapter contract
 
 Each candidate adapter must render a language-specific prompt from a shared task definition, submit it using a shared run configuration, preserve raw completion and provider usage metadata, execute the candidate's real toolchain, and return normalized acceptance, expected-result match, error category/code, runtime duration, and raw artifacts.
 
-Adapters must not silently repair completions or use candidate-specific retries. Constrained decoding is permitted only in Track B and must be explicitly labeled.
+Adapters must not silently repair completions or use candidate-specific retries. Constrained decoding is permitted only in Track B and must be explicitly labeled. Blood evaluation must invoke the pinned official compiler/toolchain; a hand-written approximation of Blood semantics is not a valid adapter.
 
-Offline evaluators in `adapters.py` cover Qoph text, Qoph IR/JSON, and restricted Python. They intentionally make no model-provider calls. Provider integrations can be added without making the core harness dependent on paid services.
+Offline evaluators in `adapters.py` cover Qoph text, Qoph IR/JSON, and restricted Python. They intentionally make no model-provider calls. The Blood adapter is specified separately and remains pending until the compiler is installed in a reproducible environment.
 
 ## 7. Current limitations and next sequence
 
@@ -87,12 +99,16 @@ Qoph currently supports i64 arithmetic, assignment, conditional jumps, returns, 
 2. Verify exact task/repetition pairing in the result aggregator.
 3. Expand the task set.
 4. Test offline adapters for Qoph text, Qoph IR/JSON, and restricted Python.
-5. Add optional Outlines/SGLang adapters only where dependencies and runtimes are available.
-6. Run model trials only with an already available, affordable model/provider.
-7. Publish raw data, exact prompts, versions, environment, and limitations before drawing conclusions.
+5. Add a Blood adapter that invokes a pinned compiler release and records build/runtime metadata.
+6. Add optional Outlines/SGLang adapters only where dependencies and runtimes are available.
+7. Run model trials only with an already available, affordable model/provider.
+8. Publish raw data, exact prompts, versions, environment, and limitations before drawing conclusions.
 
 ## References
 
+- Blood project and compiler: https://github.com/anomalyco/blood
+- Blood documentation: https://blood-lang.org/
+- Blood release history: https://github.com/anomalyco/blood/releases
 - LMQL language reference: https://lmql.ai/docs/latest/language/reference.html
 - Guidance project: https://github.com/guidance-ai/guidance
 - Outlines: https://github.com/dottxt-ai/outlines
