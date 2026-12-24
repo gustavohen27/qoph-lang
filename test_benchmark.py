@@ -24,6 +24,27 @@ assert row["avg_tokens_per_trial"] == 20.0
 assert row["avg_cost_usd_per_trial"] == 0.00125
 assert row["avg_latency_ms_per_trial"] == 120.0
 
+# Comparação entre linguagens exige as mesmas tarefas e repetições.
+competitor = [
+    {**trial, "language": "Python"} for trial in sample
+]
+assert len(score_trials(sample + competitor)) == 2
+try:
+    score_trials(sample + competitor[:1])
+except ValueError:
+    pass
+else:
+    raise AssertionError("amostras não pareadas deveriam ser rejeitadas")
+
+# Uma tentativa bem-sucedida encerra o registro da tarefa.
+completed_then_more = {**sample[1], "attempts": sample[1]["attempts"] + sample[0]["attempts"][:1]}
+try:
+    validate_trial(completed_then_more)
+except ValueError:
+    pass
+else:
+    raise AssertionError("tentativas após sucesso deveriam ser rejeitadas")
+
 invalid = dict(sample[0])
 invalid["attempts"] = []
 try:
@@ -33,4 +54,4 @@ except ValueError:
 else:
     raise AssertionError("attempts vazio deveria ser rejeitado")
 
-print("benchmark: 10/10 verificações passaram")
+print("benchmark: verificações de agregação e comparabilidade passaram")
