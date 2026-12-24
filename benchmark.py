@@ -32,6 +32,8 @@ def validate_trial(trial, line_number=None):
         for field in ("input_tokens", "output_tokens", "latency_ms"):
             item[field] = _non_negative_number(attempt.get(field), f"tentativa {index}.{field}", integer=True)
         item["cost_usd"] = _non_negative_number(attempt.get("cost_usd"), f"tentativa {index}.cost_usd")
+        if item["success"] and index != len(attempts):
+            raise ValueError(prefix + "tentativas após o primeiro sucesso não são permitidas")
         normalized.append(item)
     return {
         "task_id": trial["task_id"],
@@ -42,11 +44,19 @@ def validate_trial(trial, line_number=None):
     }
 
 
-def score_trials(trials):
+def score_trials(trials, require_paired=True):
     groups = defaultdict(list)
     for trial in trials:
         item = validate_trial(trial)
         groups[(item["language"], item["format"], item["model"])].append(item)
+
+    if require_paired and len(groups) > 1:
+        task_counts = [
+            {task_id: sum(t["task_id"] == task_id for t in group) for task_id in {t["task_id"] for t in group}}
+            for group in groups.values()
+        ]
+        if any(counts != task_counts[0] for counts in task_counts[1:]):
+            raise ValueError("comparação não pareada: todos os grupos devem ter as mesmas tarefas e repetições")
 
     results = []
     for (language, format_name, model), group in sorted(groups.items()):
