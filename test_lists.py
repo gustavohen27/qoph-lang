@@ -44,6 +44,22 @@ empty_code, error = compile_ir(empty)
 assert error is None, error
 assert run(empty) == run_compiled(empty_code) == {"ok": True, "result": 0, "steps": 3}
 
+# Whitespace around list contents is accepted by the text frontend.
+empty_text, error = parse_text("list values = [ ]\nlen size = values\nreturn size")
+assert error is None, error
+assert run(empty_text) == {"ok": True, "result": 0, "steps": 3}
+
+# Exactly 64 elements are supported.
+sixty_four = {"ir_version": "0.1", "ops": [
+    {"op": "let", "name": f"v{i}", "value": {"op": "const", "value": i}}
+    for i in range(64)
+] + [{"op": "list", "name": "xs", "items": [f"v{i}" for i in range(64)]},
+     {"op": "len", "name": "size", "list": "xs"},
+     {"op": "ret", "name": "size"}]}
+sixty_four_code, error = compile_ir(sixty_four)
+assert error is None, error
+assert run(sixty_four) == run_compiled(sixty_four_code) == {"ok": True, "result": 64, "steps": 66}
+
 # Both negative and too-large indexes fail identically.
 for index in (-1, 2):
     bad = {"ir_version": "0.1", "ops": [
@@ -56,6 +72,17 @@ for index in (-1, 2):
     code, error = compile_ir(bad)
     assert error is None, error
     assert run(bad)["code"] == run_compiled(code)["code"] == "R007"
+
+# Empty-list indexing is also a deterministic bounds error.
+empty_get = {"ir_version": "0.1", "ops": [
+    {"op": "let", "name": "i", "value": {"op": "const", "value": 0}},
+    {"op": "list", "name": "xs", "items": []},
+    {"op": "get", "name": "x", "list": "xs", "index": "i"},
+    {"op": "ret", "name": "x"},
+]}
+empty_get_code, error = compile_ir(empty_get)
+assert error is None, error
+assert run(empty_get)["code"] == run_compiled(empty_get_code)["code"] == "R007"
 
 # The static maximum is 64; 65 is rejected before execution.
 many = {"ir_version": "0.1", "ops": [
