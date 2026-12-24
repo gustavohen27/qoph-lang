@@ -41,7 +41,7 @@ class BloodAdapterTests(unittest.TestCase):
              "stderr": "", "duration_ms": 1.0, "timed_out": False},
             {"command": [], "returncode": 0, "stdout": "ok", "stderr": "",
              "duration_ms": 2.0, "timed_out": False},
-            {"command": [], "returncode": 0, "stdout": "42\\n", "stderr": "",
+            {"command": [], "returncode": 0, "stdout": "42\n", "stderr": "",
              "duration_ms": 3.0, "timed_out": False},
         ]
         with tempfile.TemporaryDirectory() as directory:
