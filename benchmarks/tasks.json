@@ -2,31 +2,31 @@
   {
     "task_id": "arith-001",
     "category": "arithmetic",
-    "prompt": "Calcule 17 * 23 e devolva o resultado inteiro.",
+    "prompt": "Compute 17 * 23 and return the integer result.",
     "expected_result": 391
   },
   {
     "task_id": "arith-002",
     "category": "arithmetic",
-    "prompt": "Calcule (-19 * 7) + 150 e devolva o resultado inteiro.",
+    "prompt": "Compute (-19 * 7) + 150 and return the integer result.",
     "expected_result": 17
   },
   {
     "task_id": "branch-001",
     "category": "control_flow",
-    "prompt": "Receba conceitualmente os valores a=9 e b=14. Retorne o maior valor usando um desvio condicional explícito.",
+    "prompt": "Given a=9 and b=14, return the greater value using an explicit conditional branch.",
     "expected_result": 14
   },
   {
     "task_id": "loop-001",
     "category": "control_flow",
-    "prompt": "Some todos os inteiros de 1 até 10 usando um loop e devolva a soma.",
+    "prompt": "Sum all integers from 1 through 10 using a loop and return the sum.",
     "expected_result": 55
   },
   {
     "task_id": "edge-001",
     "category": "integer_edges",
-    "prompt": "Calcule 2^62 * 4 em inteiros assinados de 64 bits. O programa deve detectar overflow, não produzir um valor incorreto.",
+    "prompt": "Compute 2^62 * 4 using signed 64-bit integers. The program must detect overflow rather than produce an incorrect value.",
     "expected_result": "R003"
   }
 ]
