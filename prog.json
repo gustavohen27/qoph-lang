@@ -1,0 +1,9 @@
+{
+  "ir_version": "0.1",
+  "ops": [
+    {"op": "let", "name": "a", "value": {"op": "const", "value": 2}},
+    {"op": "let", "name": "b", "value": {"op": "const", "value": 3}},
+    {"op": "let", "name": "soma", "value": {"op": "add", "args": ["a", "b"]}},
+    {"op": "ret", "name": "soma"}
+  ]
+}

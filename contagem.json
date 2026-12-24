@@ -1,0 +1,10 @@
+{"ir_version": "0.1", "ops": [
+  {"op": "let", "name": "n", "value": {"op": "const", "value": 5}},
+  {"op": "let", "name": "soma", "value": {"op": "const", "value": 0}},
+  {"op": "let", "name": "um", "value": {"op": "const", "value": 1}},
+  {"op": "let", "name": "zero", "value": {"op": "const", "value": 0}},
+  {"op": "let", "name": "soma", "value": {"op": "add", "args": ["soma", "n"]}},
+  {"op": "let", "name": "n", "value": {"op": "sub", "args": ["n", "um"]}},
+  {"op": "if_gt", "args": ["n", "zero"], "target": 4},
+  {"op": "ret", "name": "soma"}
+]}
