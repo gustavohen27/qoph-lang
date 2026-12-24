@@ -23,6 +23,15 @@
             "$ref": "#/$defs/input"
           },
           {
+            "$ref": "#/$defs/list"
+          },
+          {
+            "$ref": "#/$defs/get"
+          },
+          {
+            "$ref": "#/$defs/len"
+          },
+          {
             "$ref": "#/$defs/ret"
           },
           {
@@ -71,6 +80,41 @@
       "properties": {
         "op": {"const": "input"},
         "name": {"$ref": "#/$defs/name"}
+      }
+    },
+    "list": {
+      "type": "object",
+      "required": ["op", "name", "items"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {"const": "list"},
+        "name": {"$ref": "#/$defs/name"},
+        "items": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {"$ref": "#/$defs/name"}
+        }
+      }
+    },
+    "get": {
+      "type": "object",
+      "required": ["op", "name", "list", "index"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {"const": "get"},
+        "name": {"$ref": "#/$defs/name"},
+        "list": {"$ref": "#/$defs/name"},
+        "index": {"$ref": "#/$defs/name"}
+      }
+    },
+    "len": {
+      "type": "object",
+      "required": ["op", "name", "list"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {"const": "len"},
+        "name": {"$ref": "#/$defs/name"},
+        "list": {"$ref": "#/$defs/name"}
       }
     },
     "ret": {
