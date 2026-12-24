@@ -4,7 +4,7 @@ import time
 from validate import validate_ir
 from vm import MAX_SECONDS, MAX_STEPS, fail
 
-CONST, ADD, SUB, MUL, IF_GT, RET = range(6)
+CONST, ADD, SUB, MUL, IF_GT, RET, INPUT = range(7)
 LOW, HIGH = -2**63, 2**63 - 1
 
 
@@ -20,9 +20,14 @@ def compile_ir(data):
         return slots.setdefault(name, len(slots))
 
     code = []
+    input_names = {}
     for op in data["ops"]:
         if op["op"] == "ret":
             code.append((RET, slot(op["name"]), 0, 0))
+        elif op["op"] == "input":
+            target = slot(op["name"])
+            input_names[target] = op["name"]
+            code.append((INPUT, target, 0, 0))
         elif op["op"] == "if_gt":
             a, b = op["args"]
             code.append((IF_GT, slot(a), slot(b), op["target"]))
@@ -32,12 +37,22 @@ def compile_ir(data):
             a, b = op["value"]["args"]
             kind = {"add": ADD, "sub": SUB, "mul": MUL}[op["value"]["op"]]
             code.append((kind, slot(op["name"]), slot(a), slot(b)))
-    return (tuple(code), len(slots)), None
+    return (tuple(code), len(slots), input_names), None
 
 
-def run_compiled(program, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
+def run_compiled(program, inputs=None, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
     """Accepts only output produced by compile_ir."""
-    code, size = program
+    code, size, input_names = program
+    inputs = {} if inputs is None else inputs
+    if type(inputs) is not dict:
+        return fail("R005", 0, "inputs must be an object", "provide a mapping of input names to i64 integers")
+    required = set(input_names.values())
+    if set(inputs) - required:
+        return fail("R006", 0, "unknown host input", "provide values only for declared input names")
+    for key in required & set(inputs):
+        value = inputs[key]
+        if type(key) is not str or type(value) is not int or not LOW <= value <= HIGH:
+            return fail("R005", 0, "input must be a named signed 64-bit integer", "provide i64 values")
     env = [0] * size
     deadline = time.perf_counter() + max_seconds
     index = steps = 0
@@ -63,6 +78,11 @@ def run_compiled(program, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
         elif kind == IF_GT:
             if env[x] > env[y]:
                 index = z
+        elif kind == INPUT:
+            key = input_names[x]
+            if key not in inputs:
+                return fail("R004", index - 1, "required host input is missing", f"provide input '{key}'")
+            env[x] = inputs[key]
         elif kind == CONST:
             env[x] = y
         else:
