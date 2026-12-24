@@ -13,15 +13,15 @@ def changed(index, **fields):
     return program
 
 
-# "n > um" never becomes false se n não diminui
+# "n > one" never becomes false if n is not decremented
 infinite = changed(5, value={"op": "add", "args": ["n", "um"]})
 
-# the jump goes directly to 'ret' without executing the 'let' de soma
+# the jump goes directly to 'ret' without executing the sum assignment
 skips = {"ir_version": "0.1", "ops": [
     {"op": "let", "name": "um", "value": {"op": "const", "value": 1}},
     {"op": "if_gt", "args": ["um", "um"], "target": 3},
-    {"op": "let", "name": "soma", "value": {"op": "const", "value": 0}},
-    {"op": "ret", "name": "soma"},
+    {"op": "let", "name": "sum", "value": {"op": "const", "value": 0}},
+    {"op": "ret", "name": "sum"},
 ]}
 
 cases = [
