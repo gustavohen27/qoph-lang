@@ -87,6 +87,11 @@ def check(data):
              if type(item) is dict and item.get("op") in ("let", "input", "list", "get", "len") and type(item.get("name")) is str}
     list_names = {item["name"] for item in ops
                   if type(item) is dict and item.get("op") == "list" and type(item.get("name")) is str}
+    list_declarations = [item["name"] for item in ops
+                         if type(item) is dict and item.get("op") == "list" and type(item.get("name")) is str]
+    if len(list_declarations) != len(set(list_declarations)):
+        raise Invalid("E011", "ops", "list variables are immutable and cannot be redeclared",
+                      "declare each list name exactly once")
     integer_names = {item["name"] for item in ops
                      if type(item) is dict and item.get("op") in ("let", "input", "get", "len") and type(item.get("name")) is str}
     if list_names & integer_names:
@@ -101,6 +106,8 @@ def check(data):
             keys(item, path, ("op", "name", "value"))
             name(item["name"], path + ".name")
             value_of(item["value"], path + ".value", every)
+            if item["value"]["op"] != "const" and set(item["value"]["args"]) & list_names:
+                raise Invalid("E011", path + ".value", "expected integer operands", "lists cannot be used in arithmetic")
         elif op == "input":
             keys(item, path, ("op", "name"))
             name(item["name"], path + ".name")
@@ -129,9 +136,13 @@ def check(data):
         elif op == "ret":
             keys(item, path, ("op", "name"))
             defined(item["name"], path + ".name", every)
+            if item["name"] in list_names:
+                raise Invalid("E011", path + ".name", "cannot return a list", "return an integer value")
         else:
             keys(item, path, ("op", "args", "target"))
             pair(item, path, every)
+            if set(item["args"]) & list_names:
+                raise Invalid("E011", path + ".args", "expected integer operands", "lists cannot be compared as integers")
             target = item["target"]
             if type(target) is not int or not 0 <= target < len(ops):
                 raise Invalid("E009", path + ".target", "jump target does not exist",
