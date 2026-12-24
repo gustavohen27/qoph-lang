@@ -1,32 +1,82 @@
 [
   {
     "task_id": "arith-001",
+    "version": 1,
     "category": "arithmetic",
+    "capabilities": ["arithmetic"],
     "prompt": "Compute 17 * 23 and return the integer result.",
     "expected_result": 391
   },
   {
     "task_id": "arith-002",
+    "version": 1,
     "category": "arithmetic",
+    "capabilities": ["arithmetic"],
     "prompt": "Compute (-19 * 7) + 150 and return the integer result.",
     "expected_result": 17
   },
   {
+    "task_id": "arith-003",
+    "version": 1,
+    "category": "arithmetic",
+    "capabilities": ["arithmetic", "data_flow"],
+    "prompt": "Compute (125 - 47) * 3 and return the integer result using intermediate variables.",
+    "expected_result": 234
+  },
+  {
+    "task_id": "arith-004",
+    "version": 1,
+    "category": "arithmetic",
+    "capabilities": ["arithmetic"],
+    "prompt": "Compute (-12 * -8) - 19 and return the integer result.",
+    "expected_result": 77
+  },
+  {
     "task_id": "branch-001",
+    "version": 1,
     "category": "control_flow",
+    "capabilities": ["arithmetic", "branching"],
     "prompt": "Given a=9 and b=14, return the greater value using an explicit conditional branch.",
     "expected_result": 14
   },
   {
-    "task_id": "loop-001",
+    "task_id": "branch-002",
+    "version": 1,
     "category": "control_flow",
+    "capabilities": ["arithmetic", "branching"],
+    "prompt": "Given a=21 and b=8, return the smaller value using an explicit conditional branch.",
+    "expected_result": 8
+  },
+  {
+    "task_id": "loop-001",
+    "version": 1,
+    "category": "control_flow",
+    "capabilities": ["arithmetic", "branching", "loops"],
     "prompt": "Sum all integers from 1 through 10 using a loop and return the sum.",
     "expected_result": 55
   },
   {
+    "task_id": "loop-002",
+    "version": 1,
+    "category": "control_flow",
+    "capabilities": ["arithmetic", "branching", "loops"],
+    "prompt": "Starting with n=5, repeatedly add n to a total and decrement n until n reaches zero. Return the total.",
+    "expected_result": 15
+  },
+  {
     "task_id": "edge-001",
+    "version": 1,
     "category": "integer_edges",
+    "capabilities": ["arithmetic", "i64_overflow"],
     "prompt": "Compute 2^62 * 4 using signed 64-bit integers. The program must detect overflow rather than produce an incorrect value.",
-    "expected_result": "R003"
+    "expected_error": "R003"
+  },
+  {
+    "task_id": "edge-002",
+    "version": 1,
+    "category": "integer_edges",
+    "capabilities": ["arithmetic", "i64_overflow"],
+    "prompt": "Compute 2^63 - 1 + 1 using signed 64-bit integers. The program must detect overflow.",
+    "expected_error": "R003"
   }
 ]
