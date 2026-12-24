@@ -89,11 +89,14 @@ def check(data):
     # 1) structure and jump targets
     for i, item in enumerate(ops):
         path = f"ops[{i}]"
-        op = operation(item, path, ("let", "if_gt", "ret"))
+        op = operation(item, path, ("let", "input", "if_gt", "ret"))
         if op == "let":
             keys(item, path, ("op", "name", "value"))
             name(item["name"], path + ".name")
             value_of(item["value"], path + ".value", every)
+        elif op == "input":
+            keys(item, path, ("op", "name"))
+            name(item["name"], path + ".name")
         elif op == "ret":
             keys(item, path, ("op", "name"))
             defined(item["name"], path + ".name", every)
@@ -118,7 +121,7 @@ def check_flow(ops):
     while pending:
         i = pending.pop()
         item = ops[i]
-        after = before[i] | {item["name"]} if item["op"] == "let" else before[i]
+        after = before[i] | {item["name"]} if item["op"] in ("let", "input") else before[i]
         following = [] if item["op"] == "ret" else [i + 1]
         if item["op"] == "if_gt":
             following.append(item["target"])
@@ -136,7 +139,7 @@ def check_flow(ops):
             defined(item["name"], path + ".name", before[i])
         elif item["op"] == "if_gt":
             pair(item, path, before[i])
-        elif item["value"]["op"] != "const":
+        elif item["op"] == "let" and item["value"]["op"] != "const":
             pair(item["value"], path + ".value", before[i])
 
 
