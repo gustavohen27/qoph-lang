@@ -6,6 +6,7 @@ import sys
 NAME = re.compile(r"[a-z_][a-z0-9_]{0,31}")
 MAX_BYTES = 1024 * 1024
 MAX_OPS = 1000
+MAX_LIST_ITEMS = 64
 
 
 class Invalid(Exception):
@@ -114,8 +115,8 @@ def check(data):
         elif op == "list":
             keys(item, path, ("op", "name", "items"))
             name(item["name"], path + ".name")
-            if type(item["items"]) is not list or len(item["items"]) > 64:
-                raise Invalid("E004", path + ".items", "invalid list size", "use a list of 0 to 64 integer variable names")
+            if type(item["items"]) is not list or len(item["items"]) > MAX_LIST_ITEMS:
+                raise Invalid("E004", path + ".items", "invalid list size", f"use a list of 0 to {MAX_LIST_ITEMS} integer variable names")
             for j, value in enumerate(item["items"]):
                 name(value, f"{path}.items[{j}]")
                 if value not in every:
