@@ -1,10 +1,13 @@
 """Qoph text parser: converts source syntax into canonical IR 0.1."""
 import re
 
-from validate import MAX_BYTES, MAX_OPS, validate_ir
+from validate import MAX_BYTES, MAX_LIST_ITEMS, MAX_OPS, validate_ir
 
 NAME = r"[a-z_][a-z0-9_]{0,31}"
 INPUT = re.compile(rf"input\s+({NAME})")
+LIST = re.compile(rf"list\s+({NAME})\s*=\s*\[\s*((?:{NAME}(?:\s*,\s*{NAME})*)?)\s*\]")
+GET = re.compile(rf"get\s+({NAME})\s*=\s*({NAME})\[({NAME})\]")
+LEN = re.compile(rf"len\s+({NAME})\s*=\s*({NAME})")
 LET_CONST = re.compile(rf"let\s+({NAME})\s*=\s*(-?(?:0|[1-9][0-9]*))")
 LET_MATH = re.compile(rf"let\s+({NAME})\s*=\s*({NAME})\s*([+*\-])\s*({NAME})")
 RET = re.compile(rf"return\s+({NAME})")
@@ -41,6 +44,29 @@ def parse_text(source):
             ops.append({"op": "input", "name": match.group(1)})
             if len(ops) > MAX_OPS:
                 return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instructions")
+            continue
+
+        match = LIST.fullmatch(text)
+        if match:
+            target, raw_items = match.groups()
+            items = [part.strip() for part in raw_items.split(",") if part.strip()]
+            ops.append({"op": "list", "name": target, "items": items})
+            if len(items) > MAX_LIST_ITEMS:
+                return None, _error("P006", line_number, column, "list exceeds maximum length", f"use at most {MAX_LIST_ITEMS} items")
+            if len(ops) > MAX_OPS:
+                return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instructions")
+            continue
+
+        match = GET.fullmatch(text)
+        if match:
+            target, list_name, index_name = match.groups()
+            ops.append({"op": "get", "name": target, "list": list_name, "index": index_name})
+            continue
+
+        match = LEN.fullmatch(text)
+        if match:
+            target, list_name = match.groups()
+            ops.append({"op": "len", "name": target, "list": list_name})
             continue
 
         match = LABEL.fullmatch(text)
@@ -80,7 +106,7 @@ def parse_text(source):
                     else:
                         return None, _error(
                             "P001", line_number, column, "unrecognized syntax",
-                            "use input name, let, if a > b goto label, label:, or return name",
+                            "use input, list name = [a, b], get item = name[index], len count = name, let, if, or return",
                         )
 
         if len(ops) > MAX_OPS:

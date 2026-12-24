@@ -6,6 +6,7 @@ import sys
 NAME = re.compile(r"[a-z_][a-z0-9_]{0,31}")
 MAX_BYTES = 1024 * 1024
 MAX_OPS = 1000
+MAX_LIST_ITEMS = 64
 
 
 class Invalid(Exception):
@@ -84,25 +85,69 @@ def check(data):
         raise Invalid("E004", "ops", "expected a list", f"provide 1 to {MAX_OPS} instructions")
 
     every = {item["name"] for item in ops
-             if type(item) is dict and item.get("op") in ("let", "input") and type(item.get("name")) is str}
+             if type(item) is dict and item.get("op") in ("let", "input", "list", "get", "len") and type(item.get("name")) is str}
+    list_names = {item["name"] for item in ops
+                  if type(item) is dict and item.get("op") == "list" and type(item.get("name")) is str}
+    list_declarations = [item["name"] for item in ops
+                         if type(item) is dict and item.get("op") == "list" and type(item.get("name")) is str]
+    if len(list_declarations) != len(set(list_declarations)):
+        raise Invalid("E011", "ops", "list variables are immutable and cannot be redeclared",
+                      "declare each list name exactly once")
+    integer_names = {item["name"] for item in ops
+                     if type(item) is dict and item.get("op") in ("let", "input", "get", "len") and type(item.get("name")) is str}
+    if list_names & integer_names:
+        raise Invalid("E011", "ops", "a variable cannot be both an integer and a list",
+                      "use distinct names for list and integer variables")
 
     # 1) structure and jump targets
     for i, item in enumerate(ops):
         path = f"ops[{i}]"
-        op = operation(item, path, ("let", "input", "if_gt", "ret"))
+        op = operation(item, path, ("let", "input", "list", "get", "len", "if_gt", "ret"))
         if op == "let":
             keys(item, path, ("op", "name", "value"))
             name(item["name"], path + ".name")
             value_of(item["value"], path + ".value", every)
+            if item["value"]["op"] != "const" and set(item["value"]["args"]) & list_names:
+                raise Invalid("E011", path + ".value", "expected integer operands", "lists cannot be used in arithmetic")
         elif op == "input":
             keys(item, path, ("op", "name"))
             name(item["name"], path + ".name")
+        elif op == "list":
+            keys(item, path, ("op", "name", "items"))
+            name(item["name"], path + ".name")
+            if type(item["items"]) is not list or len(item["items"]) > MAX_LIST_ITEMS:
+                raise Invalid("E004", path + ".items", "invalid list size", f"use a list of 0 to {MAX_LIST_ITEMS} integer variable names")
+            for j, value in enumerate(item["items"]):
+                name(value, f"{path}.items[{j}]")
+                if value not in every:
+                    raise Invalid("E002", f"{path}.items[{j}]", "undefined variable", f"define '{value}' with let or input before use")
+                if value in list_names:
+                    raise Invalid("E011", f"{path}.items[{j}]", "nested lists are not supported", "list elements must be integers")
+        elif op == "get":
+            keys(item, path, ("op", "name", "list", "index"))
+            name(item["name"], path + ".name")
+            name(item["list"], path + ".list")
+            name(item["index"], path + ".index")
+            if item["list"] not in list_names:
+                raise Invalid("E011", path + ".list", "expected a list variable", "use a name declared by list")
+            if item["index"] in list_names:
+                raise Invalid("E011", path + ".index", "expected an integer index", "use an i64 variable")
+        elif op == "len":
+            keys(item, path, ("op", "name", "list"))
+            name(item["name"], path + ".name")
+            name(item["list"], path + ".list")
+            if item["list"] not in list_names:
+                raise Invalid("E011", path + ".list", "expected a list variable", "use a name declared by list")
         elif op == "ret":
             keys(item, path, ("op", "name"))
             defined(item["name"], path + ".name", every)
+            if item["name"] in list_names:
+                raise Invalid("E011", path + ".name", "cannot return a list", "return an integer value")
         else:
             keys(item, path, ("op", "args", "target"))
             pair(item, path, every)
+            if set(item["args"]) & list_names:
+                raise Invalid("E011", path + ".args", "expected integer operands", "lists cannot be compared as integers")
             target = item["target"]
             if type(target) is not int or not 0 <= target < len(ops):
                 raise Invalid("E009", path + ".target", "jump target does not exist",
@@ -121,7 +166,7 @@ def check_flow(ops):
     while pending:
         i = pending.pop()
         item = ops[i]
-        after = before[i] | {item["name"]} if item["op"] in ("let", "input") else before[i]
+        after = before[i] | {item["name"]} if item["op"] in ("let", "input", "list", "get", "len") else before[i]
         following = [] if item["op"] == "ret" else [i + 1]
         if item["op"] == "if_gt":
             following.append(item["target"])
@@ -141,6 +186,14 @@ def check_flow(ops):
             pair(item, path, before[i])
         elif item["op"] == "let" and item["value"]["op"] != "const":
             pair(item["value"], path + ".value", before[i])
+        elif item["op"] == "list":
+            for j, value in enumerate(item["items"]):
+                defined(value, f"{path}.items[{j}]", before[i])
+        elif item["op"] == "get":
+            defined(item["list"], path + ".list", before[i])
+            defined(item["index"], path + ".index", before[i])
+        elif item["op"] == "len":
+            defined(item["list"], path + ".list", before[i])
 
 
 def validate_ir(data):
