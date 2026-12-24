@@ -1,12 +1,14 @@
 """Aggregates paired LLM benchmark trials using only the Python standard library."""
 import argparse
 import json
+import math
 from collections import defaultdict
 
 
 def _non_negative_number(value, field, integer=False):
     valid_type = type(value) is int if integer else type(value) in (int, float)
-    if not valid_type or value < 0:
+    if (not valid_type or value < 0
+            or (type(value) is float and not math.isfinite(value))):
         raise ValueError(f"{field} must be {'integer' if integer else 'number'} non-negative")
     return value
 
