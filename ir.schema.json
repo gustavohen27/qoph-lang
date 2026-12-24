@@ -20,6 +20,9 @@
             "$ref": "#/$defs/let"
           },
           {
+            "$ref": "#/$defs/input"
+          },
+          {
             "$ref": "#/$defs/ret"
           },
           {
@@ -59,6 +62,15 @@
             }
           ]
         }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["op", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {"const": "input"},
+        "name": {"$ref": "#/$defs/name"}
       }
     },
     "ret": {
