@@ -33,7 +33,7 @@ Offline evaluators are in `adapters.py`:
 - `evaluate_qoph_ir`: validate and execute canonical IR.
 - `evaluate_restricted_python`: execute a deliberately small Python AST subset without `eval()` or `exec()`.
 
-The adapters do not call model APIs. A provider integration must preserve raw completions and provider usage metadata, then pass the completion to the appropriate evaluator. Unsupported features must be reported separately rather than silently scored as model failures. The Blood adapter is pending a pinned compiler environment and must invoke the official compiler rather than emulate Blood.
+The offline evaluators do not call model APIs. A provider integration must preserve raw completions and provider usage metadata, then pass the completion to the appropriate evaluator. Unsupported features must be reported separately rather than silently scored as model failures. `blood_adapter.py` runs a prepared Blood project with the official CLI, checks an explicit version pin, runs `blood --frozen test`, then `blood --frozen run ENTRY`, and captures outputs and durations. It never installs Blood or emulates its semantics. See `benchmarks/BLOOD_ADAPTER.md`. This is an executable project runner, not yet a model-output-to-Blood project-generation adapter; prepared fixtures alone must not be scored as LLM generation successes.
 
 Each JSONL record contains `task_id`, `repetition_id`, `language`, `format`, `model`, and `attempts`. Each attempt records `success`, `input_tokens`, `output_tokens`, `latency_ms`, and `cost_usd`. A record ends at the first successful attempt.
 
@@ -47,4 +47,4 @@ python benchmark.py results.jsonl
 
 ## Limitations
 
-The dataset is still small and no real paired LLM evaluation has been run by this harness. Blood, Outlines, and SGLang compiler/inference integrations are not yet implemented. Results must not be presented as proof of superiority until sample sizes, independent evaluation, and comparison conditions are sufficient and published. Paid model APIs are not required to develop or test the harness.
+The dataset is still small and no real paired LLM evaluation has been run by this harness. The Blood project runner exists, but generated-source fixture integration remains pending; Outlines and SGLang constrained-decoding integrations are not yet implemented. Results must not be presented as proof of superiority until sample sizes, independent evaluation, and comparison conditions are sufficient and published. Paid model APIs are not required to develop or test the harness.
