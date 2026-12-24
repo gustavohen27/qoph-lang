@@ -1,4 +1,4 @@
-"""Testes do agregador de benchmarks."""
+"""Tests for the benchmark aggregator."""
 from benchmark import score_trials, validate_trial
 
 sample = [
@@ -24,7 +24,7 @@ assert row["avg_tokens_per_trial"] == 20.0
 assert row["avg_cost_usd_per_trial"] == 0.00125
 assert row["avg_latency_ms_per_trial"] == 120.0
 
-# Comparação entre linguagens exige as mesmas tarefas e repetições.
+# Cross-language comparisons require identical tasks and repetitions.
 competitor = [
     {**trial, "language": "Python"} for trial in sample
 ]
@@ -34,16 +34,16 @@ try:
 except ValueError:
     pass
 else:
-    raise AssertionError("amostras não pareadas deveriam ser rejeitadas")
+    raise AssertionError("unpaired samples should be rejected")
 
-# Uma tentativa bem-sucedida encerra o registro da tarefa.
+# A successful attempt ends the trial record.
 completed_then_more = {**sample[1], "attempts": sample[1]["attempts"] + sample[0]["attempts"][:1]}
 try:
     validate_trial(completed_then_more)
 except ValueError:
     pass
 else:
-    raise AssertionError("tentativas após sucesso deveriam ser rejeitadas")
+    raise AssertionError("attempts after success should be rejected")
 
 invalid = dict(sample[0])
 invalid["attempts"] = []
@@ -52,6 +52,6 @@ try:
 except ValueError:
     pass
 else:
-    raise AssertionError("attempts vazio deveria ser rejeitado")
+    raise AssertionError("empty attempts should be rejected")
 
 print("benchmark: verificações de agregação e comparabilidade passaram")
