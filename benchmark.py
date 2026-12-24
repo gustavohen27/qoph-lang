@@ -50,7 +50,6 @@ def score_trials(trials):
 
     results = []
     for (language, format_name, model), group in sorted(groups.items()):
-        first_success = any(attempt["success"] for attempt in [trial["attempts"][0]] for trial in group)
         successful = [trial for trial in group if any(a["success"] for a in trial["attempts"])]
         token_to_success = []
         attempts_to_success = []
