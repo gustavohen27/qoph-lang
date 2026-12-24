@@ -43,6 +43,29 @@ def parse_text(source):
                 return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instructions")
             continue
 
+        match = LIST.fullmatch(text)
+        if match:
+            target, raw_items = match.groups()
+            items = [part.strip() for part in raw_items.split(",") if part.strip()]
+            ops.append({"op": "list", "name": target, "items": items})
+            if len(items) > 64:
+                return None, _error("P006", line_number, column, "list exceeds 64 elements", "use at most 64 items")
+            if len(ops) > MAX_OPS:
+                return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instructions")
+            continue
+
+        match = GET.fullmatch(text)
+        if match:
+            target, list_name, index_name = match.groups()
+            ops.append({"op": "get", "name": target, "list": list_name, "index": index_name})
+            continue
+
+        match = LEN.fullmatch(text)
+        if match:
+            target, list_name = match.groups()
+            ops.append({"op": "len", "name": target, "list": list_name})
+            continue
+
         match = LABEL.fullmatch(text)
         if match:
             label = match.group(1)
@@ -80,7 +103,7 @@ def parse_text(source):
                     else:
                         return None, _error(
                             "P001", line_number, column, "unrecognized syntax",
-                            "use input name, let, if a > b goto label, label:, or return name",
+                            "use input, list name = [a, b], get item = name[index], len count = name, let, if, or return",
                         )
 
         if len(ops) > MAX_OPS:
