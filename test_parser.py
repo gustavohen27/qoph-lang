@@ -58,4 +58,4 @@ for source, code in [
     parsed, error = parse_text(source)
     assert parsed is None and error["code"] == code, (source, parsed, error)
 
-print("frontend textual: 18/18 checks passed")
+print("text frontend: 18/18 checks passed")
