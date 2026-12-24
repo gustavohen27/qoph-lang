@@ -84,7 +84,7 @@ def check(data):
         raise Invalid("E004", "ops", "expected a list", f"provide 1 to {MAX_OPS} instructions")
 
     every = {item["name"] for item in ops
-             if type(item) is dict and item.get("op") == "let" and type(item.get("name")) is str}
+             if type(item) is dict and item.get("op") in ("let", "input") and type(item.get("name")) is str}
 
     # 1) structure and jump targets
     for i, item in enumerate(ops):
