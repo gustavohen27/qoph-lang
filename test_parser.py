@@ -1,9 +1,9 @@
-"""Testes do frontend textual e equivalência com IR/JSON."""
+"""Text frontend tests and equivalence with IR/JSON."""
 from compiled import compile_ir, run_compiled
 from parser import parse_text
 from vm import run
 
-SOURCE = """# multiplicação
+SOURCE = """# multiplication
 let a = 6
 let b = 7
 let c = a * b
@@ -58,4 +58,4 @@ for source, code in [
     parsed, error = parse_text(source)
     assert parsed is None and error["code"] == code, (source, parsed, error)
 
-print("frontend textual: 18/18 verificações passaram")
+print("frontend textual: 18/18 checks passed")
