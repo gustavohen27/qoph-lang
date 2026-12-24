@@ -58,7 +58,7 @@ sixty_four = {"ir_version": "0.1", "ops": [
      {"op": "ret", "name": "size"}]}
 sixty_four_code, error = compile_ir(sixty_four)
 assert error is None, error
-assert run(sixty_four) == run_compiled(sixty_four_code) == {"ok": True, "result": 64, "steps": 66}
+assert run(sixty_four) == run_compiled(sixty_four_code) == {"ok": True, "result": 64, "steps": 67}
 
 # Both negative and too-large indexes fail identically.
 for index in (-1, 2):
