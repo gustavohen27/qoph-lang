@@ -5,6 +5,9 @@ from validate import MAX_BYTES, MAX_OPS, validate_ir
 
 NAME = r"[a-z_][a-z0-9_]{0,31}"
 INPUT = re.compile(rf"input\s+({NAME})")
+LIST = re.compile(rf"list\s+({NAME})\s*=\s*\[([a-z0-9_,\s]*)\]")
+GET = re.compile(rf"get\s+({NAME})\s*=\s*({NAME})\[({NAME})\]")
+LEN = re.compile(rf"len\s+({NAME})\s*=\s*({NAME})")
 LET_CONST = re.compile(rf"let\s+({NAME})\s*=\s*(-?(?:0|[1-9][0-9]*))")
 LET_MATH = re.compile(rf"let\s+({NAME})\s*=\s*({NAME})\s*([+*\-])\s*({NAME})")
 RET = re.compile(rf"return\s+({NAME})")
