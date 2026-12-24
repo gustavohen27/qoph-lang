@@ -54,4 +54,4 @@ except ValueError:
 else:
     raise AssertionError("empty attempts should be rejected")
 
-print("benchmark: verificações de agregação e comparabilidade passaram")
+print("benchmark: aggregation and comparability checks passed")
