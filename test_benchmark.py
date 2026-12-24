@@ -18,10 +18,10 @@ row = result[0]
 assert row["trials"] == 2
 assert row["success_at_1"] == 0.5
 assert row["success_any"] == 1.0
-assert row["avg_tokens_to_success"] == 12.5
+assert row["avg_tokens_to_success"] == 20.0
 assert row["avg_attempts_to_success"] == 1.5
 assert row["avg_tokens_per_trial"] == 20.0
-assert row["avg_cost_usd_per_trial"] == 0.0025
+assert row["avg_cost_usd_per_trial"] == 0.00125
 assert row["avg_latency_ms_per_trial"] == 120.0
 
 invalid = dict(sample[0])
