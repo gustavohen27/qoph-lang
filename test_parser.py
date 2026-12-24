@@ -30,18 +30,16 @@ assert run_compiled(bytecode) == expected_result
 BRANCH = """let a = 6
 let b = 7
 if a > b goto choose_a
-let result = b
-return result
+return b
 choose_a:
-let result = a
-return result
+return a
 """
 branch_ir, error = parse_text(BRANCH)
 assert error is None, error
-assert branch_ir["ops"][2] == {"op": "if_gt", "args": ["a", "b"], "target": 5}
+assert branch_ir["ops"][2] == {"op": "if_gt", "args": ["a", "b"], "target": 4}
 branch_bytecode, error = compile_ir(branch_ir)
 assert error is None, error
-assert run(branch_ir) == run_compiled(branch_bytecode) == {"ok": True, "result": 7, "steps": 5}
+assert run(branch_ir) == run_compiled(branch_bytecode) == {"ok": True, "result": 7, "steps": 4}
 
 BRANCH_TRUE = BRANCH.replace("let a = 6", "let a = 9")
 true_ir, error = parse_text(BRANCH_TRUE)
