@@ -61,6 +61,22 @@ def execute(data, inputs=None, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
             env[op["name"]] = inputs[op["name"]]
             index += 1
             continue
+        if op["op"] == "list":
+            env[op["name"]] = [env[item] for item in op["items"]]
+            index += 1
+            continue
+        if op["op"] == "get":
+            values = env[op["list"]]
+            position = env[op["index"]]
+            if position < 0 or position >= len(values):
+                return fail("R007", index, "list index out of bounds", f"use an index from 0 to {len(values) - 1}")
+            env[op["name"]] = values[position]
+            index += 1
+            continue
+        if op["op"] == "len":
+            env[op["name"]] = len(env[op["list"]])
+            index += 1
+            continue
         if op["op"] == "if_gt":
             left, right = (env[arg] for arg in op["args"])
             index = op["target"] if left > right else index + 1
