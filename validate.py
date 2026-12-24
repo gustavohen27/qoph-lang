@@ -86,7 +86,7 @@ def check(data):
     every = {item["name"] for item in ops
              if type(item) is dict and item.get("op") == "let" and type(item.get("name")) is str}
 
-    # 1) formato e destinos de salto
+    # 1) structure and jump targets
     for i, item in enumerate(ops):
         path = f"ops[{i}]"
         op = operation(item, path, ("let", "if_gt", "ret"))
@@ -103,7 +103,7 @@ def check(data):
             target = item["target"]
             if type(target) is not int or not 0 <= target < len(ops):
                 raise Invalid("E009", path + ".target", "jump target does not exist",
-                              f"use um índice inteiro de 0 a {len(ops) - 1}")
+                              f"use an integer index from 0 to {len(ops) - 1}")
     if ops[-1]["op"] != "ret":
         raise Invalid("E007", "ops", "missing final 'ret'", "the final item must be 'ret'")
 
@@ -111,8 +111,8 @@ def check(data):
 
 
 def check_flow(ops):
-    """Uma variável precisa estar definida em TODOS os caminhos até o uso."""
-    before = [None] * len(ops)  # None = instrução não alcançada
+    """A variable must be defined on EVERY path leading to its use."""
+    before = [None] * len(ops)  # None = unreachable instruction
     before[0] = frozenset()
     pending = [0]
     while pending:
@@ -160,7 +160,7 @@ def load(path):
     with open(path, "rb") as file:
         raw = file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
-        return None, Invalid("E008", "", "file is too large", "limite de 1 MiB").result
+        return None, Invalid("E008", "", "file is too large", "1 MiB limit").result
     try:
         return json.loads(raw.decode("utf-8-sig"), object_pairs_hook=no_duplicates), None
     except (ValueError, RecursionError) as error:
