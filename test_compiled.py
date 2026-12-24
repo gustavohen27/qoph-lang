@@ -12,7 +12,7 @@ def load(name):
 
 countdown = load("countdown.json")
 infinite = json.loads(json.dumps(countdown))
-infinite["ops"][5]["value"] = {"op": "add", "args": ["n", "um"]}
+infinite["ops"][5]["value"] = {"op": "add", "args": ["n", "one"]}
 programs = [countdown, infinite, load("prog.json")]
 programs += [item["program"] for item in load("answers.json")]
 programs.append({"ir_version": "0.1", "ops": [
