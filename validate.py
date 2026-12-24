@@ -38,7 +38,7 @@ def defined(value, path, names):
     name(value, path)
     if value not in names:
         raise Invalid("E002", path, "undefined variable",
-                      f"define '{value}' com 'let' antes de usar")
+                      f"define '{value}' with 'let' before use")
 
 
 def operation(obj, path, allowed):
@@ -81,7 +81,7 @@ def check(data):
         raise Invalid("E005", "ir_version", "unsupported version", "use \"0.1\"")
     ops = data["ops"]
     if type(ops) is not list or not 1 <= len(ops) <= MAX_OPS:
-        raise Invalid("E004", "ops", "expected a list", f"provide 1 to {MAX_OPS} instruções")
+        raise Invalid("E004", "ops", "expected a list", f"provide 1 to {MAX_OPS} instructions")
 
     every = {item["name"] for item in ops
              if type(item) is dict and item.get("op") == "let" and type(item.get("name")) is str}
