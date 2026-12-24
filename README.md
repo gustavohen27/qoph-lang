@@ -25,6 +25,12 @@ return product
 
 Run a source file with `python parser.py program.qoph`.
 
+Run the test scripts with:
+
+```bash
+for test_file in test_*.py; do python "$test_file" || exit 1; done
+```
+
 ## Documentation
 
 - Architecture: ARCHITECTURE.md
