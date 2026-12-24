@@ -1,11 +1,11 @@
 """Qoph text parser: converts source syntax into canonical IR 0.1."""
 import re
 
-from validate import MAX_BYTES, MAX_OPS, validate_ir
+from validate import MAX_BYTES, MAX_LIST_ITEMS, MAX_OPS, validate_ir
 
 NAME = r"[a-z_][a-z0-9_]{0,31}"
 INPUT = re.compile(rf"input\s+({NAME})")
-LIST = re.compile(rf"list\s+({NAME})\s*=\s*\[((?:{NAME}(?:\s*,\s*{NAME})*)?)\]")
+LIST = re.compile(rf"list\s+({NAME})\s*=\s*\[\s*((?:{NAME}(?:\s*,\s*{NAME})*)?)\s*\]")
 GET = re.compile(rf"get\s+({NAME})\s*=\s*({NAME})\[({NAME})\]")
 LEN = re.compile(rf"len\s+({NAME})\s*=\s*({NAME})")
 LET_CONST = re.compile(rf"let\s+({NAME})\s*=\s*(-?(?:0|[1-9][0-9]*))")
@@ -51,8 +51,8 @@ def parse_text(source):
             target, raw_items = match.groups()
             items = [part.strip() for part in raw_items.split(",") if part.strip()]
             ops.append({"op": "list", "name": target, "items": items})
-            if len(items) > 64:
-                return None, _error("P006", line_number, column, "list exceeds 64 elements", "use at most 64 items")
+            if len(items) > MAX_LIST_ITEMS:
+                return None, _error("P006", line_number, column, "list exceeds maximum length", f"use at most {MAX_LIST_ITEMS} items")
             if len(ops) > MAX_OPS:
                 return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instructions")
             continue
