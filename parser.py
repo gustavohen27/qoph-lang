@@ -76,7 +76,7 @@ def parse_text(source):
                         )
 
         if len(ops) > MAX_OPS:
-            return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instruções")
+            return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instructions")
 
     for index, label, line, column in jumps:
         if label not in labels:
