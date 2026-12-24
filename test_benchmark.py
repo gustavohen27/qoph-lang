@@ -71,4 +71,14 @@ except ValueError:
 else:
     raise AssertionError("repetition_id must be required")
 
-print("benchmark: aggregation and paired identity checks passed")
+# NaN and infinity must never enter published JSON metrics.
+for invalid_cost in (float("nan"), float("inf"), float("-inf")):
+    non_finite = {**sample[1], "attempts": [{**sample[1]["attempts"][0], "cost_usd": invalid_cost}]}
+    try:
+        validate_trial(non_finite)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("non-finite cost must be rejected")
+
+print("benchmark: aggregation, pairing, and finite-metric checks passed")
