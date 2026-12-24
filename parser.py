@@ -1,4 +1,4 @@
-"""Parser textual Qoph: converte sintaxe em IR 0.1 canônica."""
+"""Qoph text parser: converts source syntax into canonical IR 0.1."""
 import re
 
 from validate import MAX_BYTES, MAX_OPS, validate_ir
@@ -18,15 +18,15 @@ def _error(code, line, column, message, hint):
 
 
 def parse_text(source):
-    """Devolve (IR, None) ou (None, diagnóstico estruturado)."""
+    """Return (IR, None) or (None, structured diagnostic)."""
     if not isinstance(source, str):
-        return None, _error("P001", 1, 1, "entrada deve ser texto", "envie código Qoph como texto")
+        return None, _error("P001", 1, 1, "source must be text", "provide Qoph source code as text")
     try:
         size = len(source.encode("utf-8"))
     except UnicodeEncodeError:
-        return None, _error("P001", 1, 1, "texto UTF-8 inválido", "envie texto UTF-8 válido")
+        return None, _error("P001", 1, 1, "invalid UTF-8 text", "provide valid UTF-8 text")
     if size > MAX_BYTES:
-        return None, _error("P002", 1, 1, "programa grande demais", "limite de 1 MiB")
+        return None, _error("P002", 1, 1, "program is too large", "1 MiB limit")
 
     ops, labels, jumps = [], {}, []
     for line_number, raw in enumerate(source.splitlines(), 1):
@@ -39,7 +39,7 @@ def parse_text(source):
         if match:
             label = match.group(1)
             if label in labels:
-                return None, _error("P004", line_number, column, "label duplicado", f"renomeie '{label}'")
+                return None, _error("P004", line_number, column, "duplicate label", f"rename '{label}'")
             labels[label] = len(ops)
             continue
 
@@ -49,9 +49,9 @@ def parse_text(source):
             try:
                 value = int(literal)
             except ValueError:
-                return None, _error("P001", line_number, column, "inteiro inválido", "use um literal i64")
+                return None, _error("P001", line_number, column, "invalid integer literal", "use an i64 literal")
             if not LOW <= value <= HIGH:
-                return None, _error("P003", line_number, column, "literal fora do intervalo i64", "use um valor entre -2^63 e 2^63-1")
+                return None, _error("P003", line_number, column, "integer literal is outside the i64 range", "use a value between -2^63 and 2^63-1")
             ops.append({"op": "let", "name": name, "value": {"op": "const", "value": value}})
         else:
             match = LET_MATH.fullmatch(text)
@@ -71,16 +71,16 @@ def parse_text(source):
                         ops.append({"op": "ret", "name": match.group(1)})
                     else:
                         return None, _error(
-                            "P001", line_number, column, "sintaxe não reconhecida",
-                            "use let, if a > b goto label, label:, ou return nome",
+                            "P001", line_number, column, "unrecognized syntax",
+                            "use let, if a > b goto label, label:, or return name",
                         )
 
         if len(ops) > MAX_OPS:
-            return None, _error("P002", line_number, column, "muitas instruções", f"limite de {MAX_OPS} instruções")
+            return None, _error("P002", line_number, column, "too many instructions", f"limit of {MAX_OPS} instruções")
 
     for index, label, line, column in jumps:
         if label not in labels:
-            return None, _error("P005", line, column, "label não definido", f"declare '{label}:'")
+            return None, _error("P005", line, column, "undefined label", f"define '{label}:'")
         ops[index]["target"] = labels[label]
 
     ir = {"ir_version": "0.1", "ops": ops}
@@ -98,7 +98,7 @@ if __name__ == "__main__":
         with open(sys.argv[1], encoding="utf-8") as file:
             source = file.read(MAX_BYTES + 1)
     except (OSError, UnicodeError) as error:
-        print(json.dumps(_error("P001", 1, 1, str(error), "verifique o arquivo de entrada"), ensure_ascii=False))
+        print(json.dumps(_error("P001", 1, 1, str(error), "check the input file"), ensure_ascii=False))
         raise SystemExit(1)
     program, error = parse_text(source)
     print(json.dumps(error or {"ok": True, "ir": program}, ensure_ascii=False))
