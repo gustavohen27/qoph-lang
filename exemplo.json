@@ -14,7 +14,7 @@
     },
     {
      "op": "let",
-     "name": "soma",
+     "name": "sum",
      "type": "i64",
      "value": 0
     },
@@ -32,12 +32,12 @@
      "body": [
       {
        "op": "set",
-       "name": "soma",
+       "name": "sum",
        "value": {
         "op": "add",
         "args": [
          {
-          "var": "soma"
+          "var": "sum"
          },
          {
           "var": "i"
@@ -63,7 +63,7 @@
     {
      "op": "return",
      "value": {
-      "var": "soma"
+      "var": "sum"
      }
     }
    ]
