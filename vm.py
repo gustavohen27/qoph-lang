@@ -32,7 +32,7 @@ def execute(data, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
     env = {}
     deadline = time.perf_counter() + max_seconds
     ops = data["ops"]
-    index = 0  # instrução atual
+    index = 0  # current instruction
     steps = 0  # instruções executadas
     while True:
         if steps >= max_steps:
