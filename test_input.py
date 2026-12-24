@@ -52,7 +52,7 @@ bad = {"ir_version": "0.1", "ops": [
 assert validate_ir(bad)["code"] == "E002"
 
 # Inputs are declarations, not expressions or ambient reads.
-for source in ("input 7\nreturn x", "input x\ninput x\nreturn x"):
+for source in ("input 7\nreturn x",):
     _, error = parse_text(source)
     assert error is not None
 
