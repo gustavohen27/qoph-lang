@@ -1,4 +1,4 @@
-"""Pré-compila a IR validada para tuplas de inteiros e executa."""
+"""Compiles validated IR into integer tuples and executes them."""
 import time
 
 from validate import validate_ir
@@ -9,12 +9,12 @@ LOW, HIGH = -2**63, 2**63 - 1
 
 
 def compile_ir(data):
-    """Devolve (programa, None) ou (None, erro). Valida uma única vez."""
+    """Returns (program, None) or (None, error). Validates exactly once."""
     checked = validate_ir(data)
     if not checked["ok"]:
         return None, checked
 
-    slots = {}  # nome da variável -> posição
+    slots = {}  # variable name -> slot
 
     def slot(name):
         return slots.setdefault(name, len(slots))
@@ -36,16 +36,16 @@ def compile_ir(data):
 
 
 def run_compiled(program, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
-    """Aceita apenas o que o compile_ir produziu."""
+    """Accepts only output produced by compile_ir."""
     code, size = program
     env = [0] * size
     deadline = time.perf_counter() + max_seconds
     index = steps = 0
     while True:
         if steps >= max_steps:
-            return fail("R001", index, "limite de passos excedido", "verifique se o loop termina")
+            return fail("R001", index, "step limit exceeded", "check that the loop terminates")
         if not steps & 255 and time.perf_counter() >= deadline:
-            return fail("R002", index, "limite de tempo excedido", "envie um programa menor")
+            return fail("R002", index, "time limit exceeded", "provide a smaller program")
         kind, x, y, z = code[index]
         steps += 1
         index += 1
@@ -58,7 +58,7 @@ def run_compiled(program, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
             else:
                 result = env[y] * env[z]
             if not LOW <= result <= HIGH:
-                return fail("R003", index - 1, "overflow", "mantenha o resultado dentro de 64 bits")
+                return fail("R003", index - 1, "overflow", "keep the result within the signed 64-bit range")
             env[x] = result
         elif kind == IF_GT:
             if env[x] > env[y]:

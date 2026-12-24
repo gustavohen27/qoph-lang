@@ -1,4 +1,4 @@
-"""Cobertura de multiplicação no interpretador e no bytecode."""
+"""Multiplication coverage for the interpreter and bytecode VM."""
 from compiled import compile_ir, run_compiled
 from vm import run
 
@@ -21,7 +21,7 @@ for a, b, expected in cases:
     assert run(program) == expected_result
     assert run_compiled(bytecode) == expected_result
 
-# Overflow precisa produzir o mesmo erro nas duas máquinas.
+# Overflow must produce the same error in both runtimes.
 overflow = {"ir_version": "0.1", "ops": [
     {"op": "let", "name": "a", "value": {"op": "const", "value": 2**62}},
     {"op": "let", "name": "b", "value": {"op": "const", "value": 4}},
@@ -32,4 +32,4 @@ bytecode, error = compile_ir(overflow)
 assert error is None, error
 assert run(overflow) == run_compiled(bytecode)
 assert run(overflow)["code"] == "R003"
-print("multiplicação: 5/5 casos passaram")
+print("multiplication: 5/5 cases passed")

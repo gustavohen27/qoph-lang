@@ -1,0 +1,25 @@
+name: Qoph tests
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run test scripts
+        run: |
+          set -e
+          for test_file in test_*.py; do
+            echo "==> $test_file"
+            python "$test_file"
+          done
