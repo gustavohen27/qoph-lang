@@ -8,7 +8,7 @@ Its hybrid architecture accepts readable textual source and structured JSON. Bot
 
 - IR version: 0.1
 - Type: signed 64-bit integer (i64)
-- Operations: constants, addition, subtraction, multiplication, assignment, conditional jumps, and return
+- Operations: constants, arithmetic, assignment, explicit host inputs, conditional jumps, and return
 - Text frontend: parser.py
 - Static validation: validate.py
 - Reference runtime: vm.py
@@ -22,6 +22,17 @@ let b = 7
 let product = a * b
 return product
 ```
+
+A program can request values without accessing the environment:
+
+```qoph
+input unit_price
+input quantity
+let total = unit_price * quantity
+return total
+```
+
+The host supplies values explicitly, for example `run(ir, inputs={"unit_price": 6, "quantity": 7})`.
 
 Run a source file with `python parser.py program.qoph`.
 
