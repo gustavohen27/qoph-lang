@@ -69,7 +69,8 @@ def execute(data, inputs=None, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
             values = env[op["list"]]
             position = env[op["index"]]
             if position < 0 or position >= len(values):
-                return fail("R007", index, "list index out of bounds", f"use an index from 0 to {len(values) - 1}")
+                hint = "the list is empty; no index is valid" if not values else f"use an index from 0 to {len(values) - 1}"
+                return fail("R007", index, "list index out of bounds", hint)
             env[op["name"]] = values[position]
             index += 1
             continue
