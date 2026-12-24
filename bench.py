@@ -6,7 +6,7 @@ from vm import execute, run
 
 N = 10_000
 
-with open("contagem.json", encoding="utf-8") as file:
+with open("countdown.json", encoding="utf-8") as file:
     data = json.load(file)
 program, error = compile_ir(data)
 assert error is None
@@ -24,8 +24,8 @@ def measure(label, function, argument):
     return best
 
 
-full = measure("JSON (valida + executa)", run, data)
-plain = measure("JSON (só executa)", execute, data)
-fast = measure("bytecode (só executa)", run_compiled, program)
-print(f"bytecode vs só executar: {plain / fast:.1f}x")
-print(f"bytecode vs valida + executa: {full / fast:.1f}x")
+full = measure("JSON (validate + execute)", run, data)
+plain = measure("JSON (execute only)", execute, data)
+fast = measure("bytecode (execute only)", run_compiled, program)
+print(f"bytecode vs execute only: {plain / fast:.1f}x")
+print(f"bytecode vs validate + execute: {full / fast:.1f}x")
