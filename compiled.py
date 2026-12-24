@@ -95,7 +95,8 @@ def run_compiled(program, inputs=None, max_steps=MAX_STEPS, max_seconds=MAX_SECO
             values = env[y]
             position = env[z]
             if position < 0 or position >= len(values):
-                return fail("R007", index - 1, "list index out of bounds", f"use an index from 0 to {len(values) - 1}")
+                hint = "the list is empty; no index is valid" if not values else f"use an index from 0 to {len(values) - 1}"
+                return fail("R007", index - 1, "list index out of bounds", hint)
             env[x] = values[position]
         elif kind == LEN:
             env[x] = len(env[y])
