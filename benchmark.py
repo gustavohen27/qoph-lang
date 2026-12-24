@@ -1,4 +1,4 @@
-"""Agrega resultados de benchmark LLM sem depender de APIs ou serviços pagos."""
+"""Aggregates LLM benchmark results without relying on paid APIs or services."""
 import argparse
 import json
 from collections import defaultdict
@@ -7,33 +7,33 @@ from collections import defaultdict
 def _non_negative_number(value, field, integer=False):
     valid_type = type(value) is int if integer else type(value) in (int, float)
     if not valid_type or value < 0:
-        raise ValueError(f"{field} deve ser {'inteiro' if integer else 'número'} não negativo")
+        raise ValueError(f"{field} must be {'integer' if integer else 'number'} non-negative")
     return value
 
 
 def validate_trial(trial, line_number=None):
-    prefix = f"linha {line_number}: " if line_number is not None else ""
+    prefix = f"line {line_number}: " if line_number is not None else ""
     if type(trial) is not dict:
-        raise ValueError(prefix + "cada registro deve ser um objeto JSON")
+        raise ValueError(prefix + "cada registro must be um objeto JSON")
     for field in ("task_id", "language", "format", "model", "attempts"):
         if field not in trial:
-            raise ValueError(prefix + f"campo obrigatório ausente: {field}")
+            raise ValueError(prefix + f"missing required field: {field}")
     for field in ("task_id", "language", "format", "model"):
         if type(trial[field]) is not str or not trial[field].strip():
-            raise ValueError(prefix + f"{field} deve ser texto não vazio")
+            raise ValueError(prefix + f"{field} must be texto não vazio")
     attempts = trial["attempts"]
     if type(attempts) is not list or not attempts:
-        raise ValueError(prefix + "attempts deve conter ao menos uma tentativa")
+        raise ValueError(prefix + "attempts must contain at least one attempt")
     normalized = []
     for index, attempt in enumerate(attempts, 1):
         if type(attempt) is not dict or type(attempt.get("success")) is not bool:
-            raise ValueError(prefix + f"tentativa {index}: informe success como booleano")
+            raise ValueError(prefix + f"attempt {index}: provide success as a boolean")
         item = {"success": attempt["success"]}
         for field in ("input_tokens", "output_tokens", "latency_ms"):
-            item[field] = _non_negative_number(attempt.get(field), f"tentativa {index}.{field}", integer=True)
-        item["cost_usd"] = _non_negative_number(attempt.get("cost_usd"), f"tentativa {index}.cost_usd")
+            item[field] = _non_negative_number(attempt.get(field), f"attempt {index}.{field}", integer=True)
+        item["cost_usd"] = _non_negative_number(attempt.get("cost_usd"), f"attempt {index}.cost_usd")
         if item["success"] and index != len(attempts):
-            raise ValueError(prefix + "tentativas após o primeiro sucesso não são permitidas")
+            raise ValueError(prefix + "attempts after the first success are not allowed")
         normalized.append(item)
     return {
         "task_id": trial["task_id"],
@@ -56,7 +56,7 @@ def score_trials(trials, require_paired=True):
             for group in groups.values()
         ]
         if any(counts != task_counts[0] for counts in task_counts[1:]):
-            raise ValueError("comparação não pareada: todos os grupos devem ter as mesmas tarefas e repetições")
+            raise ValueError("unpaired comparison: all groups must contain the same tasks and repetitions")
 
     results = []
     for (language, format_name, model), group in sorted(groups.items()):
@@ -101,14 +101,14 @@ def load_jsonl(path):
             try:
                 raw = json.loads(line)
             except json.JSONDecodeError as error:
-                raise ValueError(f"linha {line_number}: JSON inválido: {error.msg}") from error
+                raise ValueError(f"line {line_number}: invalid JSON: {error.msg}") from error
             trials.append(validate_trial(raw, line_number))
     return trials
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Agrega resultados reproduzíveis de benchmarks LLM do Qoph.")
-    parser.add_argument("jsonl", help="arquivo JSONL com uma execução por linha")
+    parser = argparse.ArgumentParser(description="Aggregate reproducible Qoph LLM benchmark results.")
+    parser.add_argument("jsonl", help="JSONL file with one trial per line")
     args = parser.parse_args()
     try:
         print(json.dumps(score_trials(load_jsonl(args.jsonl)), ensure_ascii=False, indent=2))
