@@ -1,6 +1,6 @@
 """IR 0.1 interpreter. Does not use eval() or exec().
 
-Deny-by-default: só existem as operações listadas aqui. None of them access the filesystem, network, or import modules.
+Deny-by-default: only the operations listed here are available. None of them access the filesystem, network, or import modules.
 """
 import json
 import operator
@@ -21,7 +21,7 @@ def fail(code, index, msg, hint):
 
 def run(data, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
     """Limits are controlled by the caller; the program cannot change them."""
-    checked = validate_ir(data)  # nada roda sem passar no validador
+    checked = validate_ir(data)  # nothing runs before validation succeeds
     if not checked["ok"]:
         return checked
     return execute(data, max_steps, max_seconds)
@@ -33,7 +33,7 @@ def execute(data, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
     deadline = time.perf_counter() + max_seconds
     ops = data["ops"]
     index = 0  # current instruction
-    steps = 0  # instruções executadas
+    steps = 0  # executed instructions
     while True:
         if steps >= max_steps:
             return fail("R001", index, "step limit exceeded", "check that the loop terminates")
