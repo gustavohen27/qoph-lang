@@ -117,7 +117,11 @@ def check(data):
             if type(item["items"]) is not list or len(item["items"]) > 64:
                 raise Invalid("E004", path + ".items", "invalid list size", "use a list of 0 to 64 integer variable names")
             for j, value in enumerate(item["items"]):
-                defined(value, f"{path}.items[{j}]", every - list_names)
+                name(value, f"{path}.items[{j}]")
+                if value not in every:
+                    raise Invalid("E002", f"{path}.items[{j}]", "undefined variable", f"define '{value}' with let or input before use")
+                if value in list_names:
+                    raise Invalid("E011", f"{path}.items[{j}]", "nested lists are not supported", "list elements must be integers")
         elif op == "get":
             keys(item, path, ("op", "name", "list", "index"))
             name(item["name"], path + ".name")
