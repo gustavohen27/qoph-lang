@@ -6,7 +6,7 @@ O benchmark do Qoph não deve presumir superioridade. Ele deve medir a qualidade
 
 1. Use as mesmas tarefas, modelo exato, versão, parâmetros, instruções e limites para todas as linguagens.
 2. Faça execuções independentes e emparelhadas por tarefa; alterne aleatoriamente a ordem das linguagens.
-3. Registre tentativas completas, inclusive falhas e correções. Não descarte resultados ruins.
+3. Use a mesma quantidade de repetições por tarefa em cada grupo comparado; o agregador rejeita conjuntos não pareados por padrão. Registre tentativas completas, inclusive falhas e correções. Não descarte resultados ruins.
 4. Considere sucesso somente quando o programa for aceito pelo runtime da linguagem e produzir o resultado esperado (ou o erro esperado para tarefas de borda).
 5. Registre tokens e custos informados pelo provedor/modelo. Não use estimativas de caracteres como se fossem tokens.
 6. Publique versões do dataset, adaptadores, prompts, dados brutos e ambiente de execução.
@@ -45,7 +45,7 @@ Um registro JSON por linha:
 }
 ```
 
-Cada tentativa precisa conter tokens de entrada/saída, latência, custo e sucesso booleano. Para sucesso após correção, a métrica tokens até sucesso soma as tentativas até a primeira execução correta. Custo e tokens por tarefa somam todas as tentativas registradas.
+Cada tentativa precisa conter tokens de entrada/saída, latência, custo e sucesso booleano. O registro termina na primeira tentativa bem-sucedida; tentativas posteriores são rejeitadas. Para sucesso após correção, a métrica tokens até sucesso soma as tentativas até a primeira execução correta. Custo e tokens por tarefa somam todas as tentativas registradas.
 
 ## Métricas calculadas
 
