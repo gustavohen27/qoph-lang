@@ -1,7 +1,6 @@
-"""Interpretador da IR 0.1. Não usa eval() nem exec().
+"""IR 0.1 interpreter. Does not use eval() or exec().
 
-Deny-by-default: só existem as operações listadas aqui. Nenhuma delas
-acessa disco, rede ou importa módulos.
+Deny-by-default: only the operations listed here are available. None of them access the filesystem, network, or import modules.
 """
 import json
 import operator
@@ -21,25 +20,25 @@ def fail(code, index, msg, hint):
 
 
 def run(data, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
-    """Os limites são de quem chama; o programa não consegue mudá-los."""
-    checked = validate_ir(data)  # nada roda sem passar no validador
+    """Limits are controlled by the caller; the program cannot change them."""
+    checked = validate_ir(data)  # nothing runs before validation succeeds
     if not checked["ok"]:
         return checked
     return execute(data, max_steps, max_seconds)
 
 
 def execute(data, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
-    """Só para dados que já passaram no validate_ir."""
+    """Only for data that has already passed validate_ir."""
     env = {}
     deadline = time.perf_counter() + max_seconds
     ops = data["ops"]
-    index = 0  # instrução atual
-    steps = 0  # instruções executadas
+    index = 0  # current instruction
+    steps = 0  # executed instructions
     while True:
         if steps >= max_steps:
-            return fail("R001", index, "limite de passos excedido", "verifique se o loop termina")
+            return fail("R001", index, "step limit exceeded", "check that the loop terminates")
         if steps % 256 == 0 and time.perf_counter() >= deadline:
-            return fail("R002", index, "limite de tempo excedido", "envie um programa menor")
+            return fail("R002", index, "time limit exceeded", "provide a smaller program")
         op = ops[index]
         steps += 1
 
@@ -57,7 +56,7 @@ def execute(data, max_steps=MAX_STEPS, max_seconds=MAX_SECONDS):
             left, right = (env[arg] for arg in value["args"])
             result = OPS[value["op"]](left, right)
             if not -2**63 <= result < 2**63:
-                return fail("R003", index, "overflow", "mantenha o resultado dentro de 64 bits")
+                return fail("R003", index, "overflow", "keep the result within the signed 64-bit range")
         env[op["name"]] = result
         index += 1
 
