@@ -13,6 +13,7 @@ Its hybrid architecture accepts readable textual source and structured JSON. Bot
 - Static validation: validate.py
 - Reference runtime: vm.py
 - Bytecode runtime: compiled.py
+- Function semantics design: FUNCTION_DESIGN.md
 
 ## Quick example
 
@@ -62,3 +63,5 @@ for test_file in test_*.py; do python "$test_file" || exit 1; done
 - Benchmark protocol: BENCHMARK.md
 
 Qoph is under active development. The current benchmark harness does not yet establish that Qoph outperforms other LLM-oriented languages.
+
+Function support is being implemented against the bounded, pure i64 design in [FUNCTION_DESIGN.md](FUNCTION_DESIGN.md); the design document is not a claim that runtime support is already available.
