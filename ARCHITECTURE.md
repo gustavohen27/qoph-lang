@@ -41,9 +41,14 @@ const, add, sub, mul, let, if_gt, and ret. The text frontend supports integer as
 1. Harden frontend equivalence tests.
 2. Add explicit input without implicit environment access.
 3. Introduce bounded lists with fully specified semantics.
-4. Add functions after defining scope, calls, returns, and recursion limits.
+4. Implement the specified pure i64 function extension (see FUNCTION_DESIGN.md), then test recursion, local frames, and interpreter/bytecode equivalence.
 5. Add explicit capabilities for external operations.
 6. Add expect and deterministic shrinking.
 7. Publish paired benchmarks across languages, formats, and model versions.
 
 Every feature must include contract/schema updates where applicable, static rejection of invalid forms, interpreter/bytecode equivalence, positive/negative/boundary tests, and benchmark coverage.
+
+
+## Function extension design
+
+The first function extension is specified in [FUNCTION_DESIGN.md](FUNCTION_DESIGN.md). It preserves existing programs, uses explicit positional i64 arguments, isolated local frames, and a bounded call stack. Function execution shares the host's global step and time budgets; functions cannot access host inputs, lists, or external effects.
