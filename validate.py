@@ -94,7 +94,10 @@ def pair(obj, path, names):
 def check_function(fn, path):
     ops = fn["ops"]
     params = set(fn["params"])
-    every = params | {item["name"] for item in ops if type(item) is dict and item.get("op") == "let" and type(item.get("name")) is str}
+    local_names = [item["name"] for item in ops if type(item) is dict and item.get("op") == "let" and type(item.get("name")) is str]
+    if len(local_names) != len(set(local_names)):
+        raise Invalid("E013", path + ".ops", "duplicate local variable", "declare each local exactly once")
+    every = params | set(local_names)
     for i, item in enumerate(ops):
         op_path = path + ".ops[" + str(i) + "]"
         op = operation(item, op_path, ("let", "if_gt", "ret"))
@@ -115,7 +118,7 @@ def check_function(fn, path):
             defined(item["name"], op_path + ".name", every)
     if ops[-1].get("op") != "ret":
         raise Invalid("E016", path + ".ops", "function is missing a final return", "end the function with return")
-    check_flow(ops)
+    check_flow(ops, params)
 
 def check(data):
     global FUNCTIONS
