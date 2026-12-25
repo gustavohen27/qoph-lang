@@ -43,3 +43,18 @@ bad_scope["functions"][0]["ops"] = [{"op": "ret", "name": "outside"}]
 assert validate_ir(bad_scope).get("code") == "E002"
 
 print("function validation: all checks passed")
+
+duplicate_local = program()
+duplicate_local["functions"][0]["ops"] = [
+    {"op": "let", "name": "copy", "value": {"op": "const", "value": 1}},
+    {"op": "let", "name": "copy", "value": {"op": "const", "value": 2}},
+    {"op": "ret", "name": "copy"},
+]
+assert validate_ir(duplicate_local).get("code") == "E013"
+
+parameter_use = program()
+parameter_use["functions"][0]["ops"] = [
+    {"op": "let", "name": "copy", "value": {"op": "add", "args": ["value", "value"]}},
+    {"op": "ret", "name": "copy"},
+]
+assert validate_ir(parameter_use) == {"ok": True}
