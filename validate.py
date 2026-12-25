@@ -7,6 +7,9 @@ NAME = re.compile(r"[a-z_][a-z0-9_]{0,31}")
 MAX_BYTES = 1024 * 1024
 MAX_OPS = 1000
 MAX_LIST_ITEMS = 64
+MAX_FUNCTIONS = 64
+MAX_PARAMS = 16
+FUNCTIONS = {}
 
 
 class Invalid(Exception):
@@ -55,13 +58,25 @@ def operation(obj, path, allowed):
 
 
 def value_of(obj, path, names):
-    op = operation(obj, path, ("const", "add", "sub", "mul"))
+    op = operation(obj, path, ("const", "add", "sub", "mul", "call"))
     if op == "const":
         keys(obj, path, ("op", "value"))
         v = obj["value"]
         if type(v) is not int or not -2**63 <= v < 2**63:
             raise Invalid("E004", path + ".value", "invalid type",
                           "use a signed 64-bit integer without quotes or a decimal point")
+        return
+    if op == "call":
+        keys(obj, path, ("op", "function", "args"))
+        name(obj["function"], path + ".function")
+        if obj["function"] not in FUNCTIONS:
+            raise Invalid("E014", path + ".function", "unknown function", "declare the function before validation")
+        args = obj["args"]
+        expected = len(FUNCTIONS[obj["function"]]["params"])
+        if type(args) is not list or len(args) != expected:
+            raise Invalid("E015", path + ".args", "wrong function argument count", f"provide exactly {expected} arguments")
+        for i, arg in enumerate(args):
+            defined(arg, f"{path}.args[{i}]", names)
         return
     keys(obj, path, ("op", "args"))
     pair(obj, path, names)
@@ -76,10 +91,64 @@ def pair(obj, path, names):
         defined(arg, f"{path}.args[{i}]", names)
 
 
+def check_function(fn, path):
+    ops = fn["ops"]
+    params = set(fn["params"])
+    every = params | {item["name"] for item in ops if type(item) is dict and item.get("op") == "let" and type(item.get("name")) is str}
+    for i, item in enumerate(ops):
+        op_path = path + ".ops[" + str(i) + "]"
+        op = operation(item, op_path, ("let", "if_gt", "ret"))
+        if op == "let":
+            keys(item, op_path, ("op", "name", "value"))
+            name(item["name"], op_path + ".name")
+            if item["name"] in params:
+                raise Invalid("E013", op_path + ".name", "local redeclares a parameter", "use a distinct local name")
+            value_of(item["value"], op_path + ".value", every)
+        elif op == "if_gt":
+            keys(item, op_path, ("op", "args", "target"))
+            pair(item, op_path, every)
+            target = item["target"]
+            if type(target) is not int or not 0 <= target < len(ops):
+                raise Invalid("E009", op_path + ".target", "jump target does not exist", "use a valid instruction index")
+        else:
+            keys(item, op_path, ("op", "name"))
+            defined(item["name"], op_path + ".name", every)
+    if ops[-1].get("op") != "ret":
+        raise Invalid("E016", path + ".ops", "function is missing a final return", "end the function with return")
+    check_flow(ops)
+
 def check(data):
-    keys(data, "", ("ir_version", "ops"))
+    global FUNCTIONS
+    FUNCTIONS = {}
+    if type(data) is not dict:
+        raise Invalid("E004", "", "expected an object", "use {...}")
+    expected_top = ("ir_version", "ops", "functions") if "functions" in data else ("ir_version", "ops")
+    keys(data, "", expected_top)
     if data["ir_version"] != "0.1":
         raise Invalid("E005", "ir_version", "unsupported version", "use \"0.1\"")
+    declarations = data.get("functions", [])
+    if type(declarations) is not list or len(declarations) > MAX_FUNCTIONS:
+        raise Invalid("E004", "functions", "invalid function declarations", f"provide 0 to {MAX_FUNCTIONS} functions")
+    for i, fn in enumerate(declarations):
+        path = "functions[" + str(i) + "]"
+        if type(fn) is not dict:
+            raise Invalid("E004", path, "expected an object", "use a function declaration object")
+        keys(fn, path, ("name", "params", "ops"))
+        name(fn["name"], path + ".name")
+        if fn["name"] in FUNCTIONS:
+            raise Invalid("E012", path + ".name", "duplicate function name", "declare each function exactly once")
+        params = fn["params"]
+        if type(params) is not list or len(params) > MAX_PARAMS:
+            raise Invalid("E004", path + ".params", "invalid parameter list", f"use 0 to {MAX_PARAMS} parameters")
+        for j, param in enumerate(params):
+            name(param, path + ".params[" + str(j) + "]")
+        if len(params) != len(set(params)):
+            raise Invalid("E013", path + ".params", "duplicate parameter", "use unique parameter names")
+        if type(fn["ops"]) is not list or not 1 <= len(fn["ops"]) <= MAX_OPS:
+            raise Invalid("E004", path + ".ops", "invalid function body", f"provide 1 to {MAX_OPS} instructions")
+        FUNCTIONS[fn["name"]] = fn
+    for i, fn in enumerate(declarations):
+        check_function(fn, "functions[" + str(i) + "]")
     ops = data["ops"]
     if type(ops) is not list or not 1 <= len(ops) <= MAX_OPS:
         raise Invalid("E004", "ops", "expected a list", f"provide 1 to {MAX_OPS} instructions")
@@ -107,7 +176,9 @@ def check(data):
             keys(item, path, ("op", "name", "value"))
             name(item["name"], path + ".name")
             value_of(item["value"], path + ".value", every)
-            if item["value"]["op"] != "const" and set(item["value"]["args"]) & list_names:
+            if item["value"]["op"] == "call" and set(item["value"]["args"]) & list_names:
+                raise Invalid("E011", path + ".value.args", "expected integer arguments", "functions accept only i64 values")
+            if item["value"]["op"] not in ("const", "call") and set(item["value"]["args"]) & list_names:
                 raise Invalid("E011", path + ".value", "expected integer operands", "lists cannot be used in arithmetic")
         elif op == "input":
             keys(item, path, ("op", "name"))
@@ -184,8 +255,11 @@ def check_flow(ops):
             defined(item["name"], path + ".name", before[i])
         elif item["op"] == "if_gt":
             pair(item, path, before[i])
-        elif item["op"] == "let" and item["value"]["op"] != "const":
+        elif item["op"] == "let" and item["value"]["op"] in ("add", "sub", "mul"):
             pair(item["value"], path + ".value", before[i])
+        elif item["op"] == "let" and item["value"]["op"] == "call":
+            for j, arg in enumerate(item["value"]["args"]):
+                defined(arg, f"{path}.value.args[{j}]", before[i])
         elif item["op"] == "list":
             for j, value in enumerate(item["items"]):
                 defined(value, f"{path}.items[{j}]", before[i])
