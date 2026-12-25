@@ -14,6 +14,7 @@ Its hybrid architecture accepts readable textual source and structured JSON. Bot
 - Reference runtime: vm.py
 - Bytecode runtime: compiled.py
 - Function semantics design: FUNCTION_DESIGN.md
+- Syntax design principles: SYNTAX_DESIGN.md
 
 ## Quick example
 
@@ -60,6 +61,7 @@ for test_file in test_*.py; do python "$test_file" || exit 1; done
 - Architecture: ARCHITECTURE.md
 - IR contract: CONTRACT.md
 - Text frontend: TEXT_FRONTEND.md
+- Syntax design principles: SYNTAX_DESIGN.md
 - Benchmark protocol: BENCHMARK.md
 
 Qoph is under active development. The current benchmark harness does not yet establish that Qoph outperforms other LLM-oriented languages.
