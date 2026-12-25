@@ -229,10 +229,10 @@ def check(data):
     check_flow(ops)
 
 
-def check_flow(ops):
+def check_flow(ops, initial=frozenset()):
     """A variable must be defined on EVERY path leading to its use."""
     before = [None] * len(ops)  # None = unreachable instruction
-    before[0] = frozenset()
+    before[0] = frozenset(initial)
     pending = [0]
     while pending:
         i = pending.pop()
